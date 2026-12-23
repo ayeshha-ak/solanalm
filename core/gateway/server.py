@@ -7,6 +7,7 @@ Main entry point for the hybrid inference + federated learning network.
 Routes requests to nodes and handles Solana payments.
 """
 
+from contextlib import asynccontextmanager
 import os
 from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -36,10 +37,51 @@ logger = logging.getLogger(__name__)
 # Load settings
 settings = get_settings()
 
+# Global instances
+node_registry: Optional[NodeRegistry] = None
+payment_client: Optional[SolanaPaymentClient] = None
+private_gateway: Optional[PrivateInferenceGateway] = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Initialize services on startup and clean up on shutdown."""
+    global node_registry, payment_client, private_gateway
+
+    logger.info("Starting SolanaLM Gateway...")
+
+    # Initialize node registry
+    node_registry = NodeRegistry()
+    await node_registry.initialize()
+
+    # Initialize Solana payment client
+    payment_client = SolanaPaymentClient()
+    await payment_client.initialize()
+
+    # Initialize OpenAI compatibility layer
+    init_openai_compat_router(node_registry, payment_client)
+
+    # Initialize private inference gateway
+    private_gateway = PrivateInferenceGateway(node_registry)
+
+    logger.info("Gateway services initialized successfully")
+
+    try:
+        yield
+    finally:
+        logger.info("Shutting down SolanaLM Gateway...")
+
+        if node_registry:
+            await node_registry.close()
+        if payment_client:
+            await payment_client.close()
+
+
 app = FastAPI(
     title="SolanaLM Gateway",
     description="Hybrid LLM Inference + Federated Learning Network",
-    version="0.1.0"
+    version="0.1.0",
+    lifespan=lifespan,
 )
 
 
@@ -118,46 +160,6 @@ app.add_middleware(
 
 # Include OpenAI-compatible router
 app.include_router(openai_router)
-
-# Global instances
-node_registry: Optional[NodeRegistry] = None
-payment_client: Optional[SolanaPaymentClient] = None
-private_gateway: Optional[PrivateInferenceGateway] = None
-
-
-@app.on_event("startup")
-async def startup_event():
-    """Initialize services on startup"""
-    global node_registry, payment_client
-
-    logger.info("Starting SolanaLM Gateway...")
-
-    # Initialize node registry
-    node_registry = NodeRegistry()
-    await node_registry.initialize()
-
-    # Initialize Solana payment client
-    payment_client = SolanaPaymentClient()
-    await payment_client.initialize()
-
-    # Initialize OpenAI compatibility layer
-    init_openai_compat_router(node_registry, payment_client)
-
-    # Initialize private inference gateway
-    private_gateway = PrivateInferenceGateway(node_registry)
-
-    logger.info("Gateway services initialized successfully")
-
-
-@app.on_event("shutdown")
-async def shutdown_event():
-    """Clean up on shutdown"""
-    logger.info("Shutting down SolanaLM Gateway...")
-
-    if node_registry:
-        await node_registry.close()
-    if payment_client:
-        await payment_client.close()
 
 
 @app.get("/")

@@ -5,7 +5,7 @@ Data models and schemas for SolanaLM network
 from pydantic import BaseModel, Field, model_validator
 from typing import Optional, List, Dict, Any, Union
 from enum import Enum
-from datetime import datetime
+from datetime import datetime, timezone
 import uuid
 
 
@@ -56,7 +56,7 @@ class InferenceResponse(BaseModel):
     tokens_generated: int
     cost_sol: float
     node_id: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 # Node Models
@@ -110,8 +110,8 @@ class NodeCapabilities(BaseModel):
     average_response_time: float = Field(default=0.0, ge=0.0)
 
     # Registration info
-    registered_at: datetime = Field(default_factory=datetime.utcnow)
-    last_seen: datetime = Field(default_factory=datetime.utcnow)
+    registered_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    last_seen: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     @model_validator(mode="after")
     def validate_storage_for_node_type(self) -> "NodeCapabilities":
@@ -128,7 +128,7 @@ class TrainingRound(BaseModel):
     round_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     model: str = Field(..., description="Model being trained")
     participating_nodes: List[str] = Field(..., description="Node IDs")
-    start_time: datetime = Field(default_factory=datetime.utcnow)
+    start_time: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     duration_minutes: int = Field(..., ge=1)
     reward_per_node: float = Field(..., description="SOL reward per participant")
     status: str = Field(default="scheduled")
@@ -142,7 +142,7 @@ class TrainingUpdate(BaseModel):
     training_metrics: Dict[str, Any] = Field(..., description="Training performance metrics")
     update_size_mb: float = Field(..., description="Size of update in MB")
     compression_method: Optional[str] = Field(default=None, description="Compression method used")
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 class GradientUpdate(BaseModel):
@@ -152,7 +152,7 @@ class GradientUpdate(BaseModel):
     gradient_hash: str = Field(..., description="SHA256 hash of gradients")
     gradient_size_bytes: int
     upload_url: str = Field(..., description="IPFS/Arweave URL for gradients")
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 # Payment Models
@@ -173,7 +173,7 @@ class PaymentResult(BaseModel):
     from_wallet: str
     to_wallet: str
     block_height: int
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     status: str = Field(default="confirmed")
 
 

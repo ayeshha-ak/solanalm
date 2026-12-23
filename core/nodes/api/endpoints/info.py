@@ -2,7 +2,7 @@
 Node information endpoints
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 from fastapi import APIRouter, Depends
 
@@ -28,7 +28,7 @@ def get_node_info_endpoint(node: Any):
             "wallet_address": getattr(node, 'wallet_address', 'unknown'),
             "endpoint_url": f"http://{getattr(node, 'host', 'localhost')}:{getattr(node, 'port', 8100)}",
             "gateway_url": getattr(node, 'gateway_url', None),
-            "started_at": getattr(node, 'start_time', datetime.utcnow()).isoformat() if hasattr(node, 'start_time') else datetime.utcnow().isoformat(),
+            "started_at": getattr(node, 'start_time', datetime.now(timezone.utc)).isoformat() if hasattr(node, 'start_time') else datetime.now(timezone.utc).isoformat(),
             "uptime_seconds": _calculate_uptime(node),
             "supported_models": getattr(node, 'supported_models', [getattr(node, 'model_name', 'unknown')]),
             "backend_type": getattr(node, 'backend_type', None),
@@ -109,7 +109,7 @@ def _calculate_uptime(node: Any) -> float:
     if start_time is None:
         return 0.0
     if isinstance(start_time, datetime):
-        return (datetime.utcnow() - start_time).total_seconds()
+        return (datetime.now(timezone.utc) - start_time).total_seconds()
     return 0.0
 
 

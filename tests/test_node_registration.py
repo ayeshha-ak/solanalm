@@ -66,6 +66,8 @@ def _load_node_module(monkeypatch, kind):
     spec.loader.exec_module(module)
     api = SimpleNamespace(
         mount_to_app=Mock(),
+        start=AsyncMock(),
+        stop=AsyncMock(),
         emit_event=AsyncMock(),
         event_emitter=SimpleNamespace(emit_gateway_status=AsyncMock()),
     )
@@ -91,6 +93,13 @@ def node(request, monkeypatch):
 @pytest.fixture
 def inference_module(monkeypatch):
     return _load_node_module(monkeypatch, "inference")
+
+
+def test_node_lifespan_starts_and_stops_api(node):
+    with TestClient(node.app):
+        node.node_api.start.assert_awaited_once()
+        assert node.node_api.stop.await_count == 0
+    node.node_api.stop.assert_awaited_once()
 
 
 @pytest.mark.asyncio

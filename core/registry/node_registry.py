@@ -7,7 +7,7 @@ Manages node registration, discovery, and load balancing for the SolanaLM networ
 import asyncio
 import logging
 from typing import Optional, List, Dict, Any
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 import aiohttp
 import json
@@ -32,7 +32,7 @@ class NodeRegistry:
     def __init__(self):
         self.nodes: Dict[str, NodeCapabilities] = {}
         self.node_metrics: Dict[str, Dict[str, Any]] = {}
-        self.last_health_check = datetime.utcnow()
+        self.last_health_check = datetime.now(timezone.utc)
         self._health_check_task: Optional[asyncio.Task] = None
 
     async def initialize(self):
@@ -175,7 +175,7 @@ class NodeRegistry:
 
         if latency is not None:
             metrics["total_response_time"] += latency
-            metrics["last_request_time"] = datetime.utcnow()
+            metrics["last_request_time"] = datetime.now(timezone.utc)
 
         # Update node reputation
         if node_id in self.nodes:
@@ -281,7 +281,7 @@ class NodeRegistry:
         # Wait for all health checks to complete
         await asyncio.gather(*tasks, return_exceptions=True)
 
-        self.last_health_check = datetime.utcnow()
+        self.last_health_check = datetime.now(timezone.utc)
 
     async def _check_node_health(self, node_id: str, node: NodeCapabilities):
         """Check health of a specific node"""
@@ -290,7 +290,7 @@ class NodeRegistry:
                 async with session.get(f"{node.endpoint_url}/health", timeout=10) as response:
                     if response.status == 200:
                         node.status = NodeStatus.ONLINE
-                        node.last_seen = datetime.utcnow()
+                        node.last_seen = datetime.now(timezone.utc)
                         self.node_metrics[node_id]["health_checks_passed"] += 1
                     else:
                         node.status = NodeStatus.OFFLINE

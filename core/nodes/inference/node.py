@@ -8,7 +8,8 @@ import asyncio
 import logging
 import os
 import time
-from datetime import datetime
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from typing import Optional, Dict, Any
 from urllib.parse import urlsplit
 import torch
@@ -82,16 +83,12 @@ class InferenceNode:
         self.max_concurrent_requests = 1
         self._inference_slots = asyncio.Semaphore(self.max_concurrent_requests)
 
-        # FastAPI app
-        self.app = FastAPI(title=f"SolanaLM Inference Node {node_id}")
-        self._setup_routes()
-
         # Status
         self.is_ready = False
         self.is_paused = False
         self.gateway_connected = False
         self.registered_with_gateway = False
-        self.start_time = datetime.utcnow()
+        self.start_time = datetime.now(timezone.utc)
         self.node_type = NodeType.INFERENCE
         self.stats = {
             "requests_served": 0,
@@ -102,6 +99,21 @@ class InferenceNode:
 
         # Initialize Node API Router for dashboard
         self.node_api = NodeAPIRouter(self)
+
+        # FastAPI app; its lifespan drives the router's background tasks.
+        @asynccontextmanager
+        async def lifespan(app: FastAPI):
+            await self.node_api.start()
+            try:
+                yield
+            finally:
+                await self.node_api.stop()
+
+        self.app = FastAPI(
+            title=f"SolanaLM Inference Node {node_id}",
+            lifespan=lifespan,
+        )
+        self._setup_routes()
         self.node_api.mount_to_app(self.app)
 
     @property

@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any, AsyncGenerator
 import time
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 from core.models.schemas import InferenceRequest, InferenceResponse
 from core.registry.node_registry import NodeRegistry
@@ -321,7 +321,7 @@ async def openai_health():
         "status": "healthy",
         "api_version": "v1",
         "compatibility": "openai",
-        "timestamp": datetime.utcnow().isoformat()
+        "timestamp": datetime.now(timezone.utc).isoformat()
     }
 
 

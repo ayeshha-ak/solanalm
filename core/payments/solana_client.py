@@ -10,7 +10,7 @@ import logging
 import os
 import random
 from typing import Optional, Dict, Any, List
-from datetime import datetime
+from datetime import datetime, timezone
 
 from solana.rpc.async_api import AsyncClient
 from solana.rpc.commitment import Confirmed, Finalized
@@ -226,7 +226,7 @@ class SolanaPaymentClient:
     ) -> PaymentResult:
         """Simulate payment for development mode"""
         # Generate fake signature
-        fake_signature = f"sim_{datetime.utcnow().strftime('%Y%m%d%H%M%S')}_{random.randint(1000, 9999)}"
+        fake_signature = f"sim_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}_{random.randint(1000, 9999)}"
 
         logger.info(
             f"[SIMULATED] Payment: {lamports_to_sol(lamports):.6f} SOL "
@@ -242,7 +242,7 @@ class SolanaPaymentClient:
             from_wallet=str(from_pubkey),
             to_wallet=str(to_pubkey),
             block_height=1000 + random.randint(1, 1000),
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
             status="confirmed"
         )
 
@@ -295,7 +295,7 @@ class SolanaPaymentClient:
             from_wallet=str(self.wallet_manager.treasury_pubkey),
             to_wallet=str(to_pubkey),
             block_height=block_height,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
             status="confirmed"
         )
 
